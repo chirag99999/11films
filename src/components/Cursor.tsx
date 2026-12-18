@@ -63,7 +63,21 @@ export function Cursor() {
       setShown(true);
       if (!raf) raf = requestAnimationFrame(render);
 
-      const target = e.target instanceof Element ? e.target : null;
+      probe(e.target instanceof Element ? e.target : null);
+    };
+
+    // What is under the pointer changes while the page scrolls under a still
+    // mouse, so look again after each scroll frame.
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (!shown || scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        probe(document.elementFromPoint(x, y));
+      });
+    };
+
+    const probe = (target: Element | null) => {
       const labelled = target?.closest("[data-cursor]");
       const nextLabel = labelled ? labelled.getAttribute("data-cursor") : null;
       const nextHover =
@@ -83,6 +97,7 @@ export function Cursor() {
     const onUp = () => ring.classList.remove("is-pressed");
 
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     window.addEventListener("blur", onLeave);
     window.addEventListener("pointerdown", onDown, { passive: true });
@@ -92,6 +107,8 @@ export function Cursor() {
       cancelAnimationFrame(raf);
       root.classList.remove("has-custom-cursor");
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(scrollRaf);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
       window.removeEventListener("pointerdown", onDown);
