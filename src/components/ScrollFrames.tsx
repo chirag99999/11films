@@ -111,32 +111,37 @@ export function ScrollFrames({ frames }: { frames: Frame[] }) {
     return () => mm.revert();
   }, [frames.length]);
 
+  // ScrollTrigger wraps a pinned element in its own spacer div. The outer div stays React's, so React never tries to remove a node GSAP has moved.
   return (
-    <div ref={containerRef} className="relative h-[100svh] w-full overflow-hidden bg-warm-black">
-      {frames.map((f) => (
-        <div key={f.title} data-frame className="invisible absolute inset-0 opacity-0">
-          <img
-            data-img
-            src={f.src}
-            srcSet={`${thumb(f.src)} 960w, ${f.src} 1920w`}
-            sizes="100vw"
-            alt={f.title}
-            width={1920}
-            height={1080}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover opacity-0"
-          />
-          <div
-            data-text
-            className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-warm-black/90 via-warm-black/50 to-transparent px-5 pb-14 pt-16 opacity-0 md:px-10 md:pb-20 pb-safe"
-          >
-            <p className="text-meta mb-3 text-sand">{f.eyebrow}</p>
-            <h3 className="text-h1 max-w-4xl text-cream">{f.title}</h3>
-            {f.body && <p className="text-body-lg mt-3 max-w-lg text-cream/80 sm:mt-5">{f.body}</p>}
+    <div>
+      <div ref={containerRef} className="relative h-[100svh] w-full overflow-hidden bg-warm-black">
+        {frames.map((f) => (
+          <div key={f.title} data-frame className="invisible absolute inset-0 opacity-0">
+            <img
+              data-img
+              src={f.src}
+              srcSet={`${thumb(f.src)} 960w, ${f.src} 1920w`}
+              sizes="100vw"
+              alt={f.title}
+              width={1920}
+              height={1080}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover opacity-0"
+            />
+            <div
+              data-text
+              className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-warm-black/90 via-warm-black/50 to-transparent px-5 pb-14 pt-16 opacity-0 md:px-10 md:pb-20 pb-safe"
+            >
+              <p className="text-meta mb-3 text-sand">{f.eyebrow}</p>
+              <h3 className="text-h1 max-w-4xl text-cream">{f.title}</h3>
+              {f.body && (
+                <p className="text-body-lg mt-3 max-w-lg text-cream/80 sm:mt-5">{f.body}</p>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

@@ -365,70 +365,73 @@ function Carousel() {
   const current = films[activeIndex] ?? films[0]!;
   const pad = (n: number) => String(n).padStart(2, "0");
 
+  // ScrollTrigger wraps a pinned element in its own spacer div. The outer div stays React's, so React never tries to remove a node GSAP has moved.
   return (
-    <section
-      ref={sectionRef}
-      className="relative flex h-[100svh] w-full flex-col justify-between overflow-hidden bg-warm-black"
-      aria-label="Featured films"
-    >
-      <div className="flex shrink-0 items-center justify-between px-5 pt-20 sm:pt-24 md:px-10 md:pt-28">
-        <p className="text-meta text-taupe">Featured work</p>
-        <p className="text-meta font-mono text-taupe">
-          <span className="text-cream">{pad(activeIndex + 1)}</span> / {pad(films.length)}
-        </p>
-      </div>
-
-      <div className="flex min-h-0 w-full flex-1 items-center">
-        <div ref={trackRef} className="flex items-center gap-4 will-change-transform sm:gap-6">
-          {films.map((film, i) => {
-            const isActive = i === activeIndex;
-            return (
-              <button
-                key={film.slug}
-                type="button"
-                data-cursor={isActive ? "VIEW" : "SELECT"}
-                onClick={(e) => handleSelect(i, e.currentTarget.querySelector("img"))}
-                className="relative h-[42vh] w-[78vw] shrink-0 overflow-hidden rounded-sm will-change-transform focus:outline-none sm:h-[46vh] sm:w-[62vw] md:h-[50vh] md:w-[44vw]"
-                aria-label={`${film.title}, ${film.year}`}
-              >
-                <img
-                  {...responsive(film.hero, "(min-width: 768px) 46vw, 76vw")}
-                  alt={film.title}
-                  width={1920}
-                  height={1080}
-                  loading={i < 2 ? "eager" : "lazy"}
-                  decoding="async"
-                  draggable={false}
-                  className="pointer-events-none h-full w-full object-cover"
-                />
-                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-warm-black/60 to-transparent" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div
-        className="flex shrink-0 flex-col items-center gap-2 px-5 pb-safe pt-2 text-center sm:gap-2.5 md:pb-12"
-        aria-live="polite"
+    <div>
+      <section
+        ref={sectionRef}
+        className="relative flex h-[100svh] w-full flex-col justify-between overflow-hidden bg-warm-black"
+        aria-label="Featured films"
       >
-        <p className="text-meta text-amber">{current.category}</p>
-        <h2 key={current.slug} className="text-h1 animate-fade-in text-cream">
-          {current.title}
-        </h2>
-        <p className="text-meta text-taupe">
-          {current.director} · {current.year} · {current.runtime}
-        </p>
-        <div className="mt-3 flex gap-1.5" aria-hidden="true">
-          {films.map((f, i) => (
-            <span
-              key={f.slug}
-              className={`h-[2px] rounded-full transition-all duration-500 ${i === activeIndex ? "w-8 bg-amber" : "w-3 bg-cream/25"}`}
-            />
-          ))}
+        <div className="flex shrink-0 items-center justify-between px-5 pt-20 sm:pt-24 md:px-10 md:pt-28">
+          <p className="text-meta text-taupe">Featured work</p>
+          <p className="text-meta font-mono text-taupe">
+            <span className="text-cream">{pad(activeIndex + 1)}</span> / {pad(films.length)}
+          </p>
         </div>
-      </div>
-    </section>
+
+        <div className="flex min-h-0 w-full flex-1 items-center">
+          <div ref={trackRef} className="flex items-center gap-4 will-change-transform sm:gap-6">
+            {films.map((film, i) => {
+              const isActive = i === activeIndex;
+              return (
+                <button
+                  key={film.slug}
+                  type="button"
+                  data-cursor={isActive ? "VIEW" : "SELECT"}
+                  onClick={(e) => handleSelect(i, e.currentTarget.querySelector("img"))}
+                  className="relative h-[42vh] w-[78vw] shrink-0 overflow-hidden rounded-sm will-change-transform focus:outline-none sm:h-[46vh] sm:w-[62vw] md:h-[50vh] md:w-[44vw]"
+                  aria-label={`${film.title}, ${film.year}`}
+                >
+                  <img
+                    {...responsive(film.hero, "(min-width: 768px) 46vw, 76vw")}
+                    alt={film.title}
+                    width={1920}
+                    height={1080}
+                    loading={i < 2 ? "eager" : "lazy"}
+                    decoding="async"
+                    draggable={false}
+                    className="pointer-events-none h-full w-full object-cover"
+                  />
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-warm-black/60 to-transparent" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          className="flex shrink-0 flex-col items-center gap-2 px-5 pb-safe pt-2 text-center sm:gap-2.5 md:pb-12"
+          aria-live="polite"
+        >
+          <p className="text-meta text-amber">{current.category}</p>
+          <h2 key={current.slug} className="text-h1 animate-fade-in text-cream">
+            {current.title}
+          </h2>
+          <p className="text-meta text-taupe">
+            {current.director} · {current.year} · {current.runtime}
+          </p>
+          <div className="mt-3 flex gap-1.5" aria-hidden="true">
+            {films.map((f, i) => (
+              <span
+                key={f.slug}
+                className={`h-[2px] rounded-full transition-all duration-500 ${i === activeIndex ? "w-8 bg-amber" : "w-3 bg-cream/25"}`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
