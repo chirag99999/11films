@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
-import { films, Film } from "@/data/films";
+import { films, type Film } from "@/data/films";
+import { responsive, thumb } from "@/data/images";
 import { Reveal } from "@/components/Reveal";
 import { expandFilmThumbnail } from "@/components/FilmExpand";
 
@@ -8,7 +9,11 @@ export const Route = createFileRoute("/films/")({
   head: () => ({
     meta: [
       { title: "Pictures & Archival Slates — 11:11 Pictures" },
-      { name: "description", content: "Complete archival catalog of feature films, shorts, commercial works and visual music films by 11:11 Pictures." },
+      {
+        name: "description",
+        content:
+          "Complete archival catalog of feature films, shorts, commercial works and visual music films by 11:11 Pictures.",
+      },
     ],
   }),
   component: FilmsIndexComponent,
@@ -30,14 +35,26 @@ export function FilmsIndexComponent() {
 
   const categories: { key: CategoryFilter; label: string; count: number }[] = [
     { key: "ALL", label: "All Pictures", count: films.length },
-    { key: "FEATURE", label: "Features", count: films.filter((f) => f.category === "Feature").length },
+    {
+      key: "FEATURE",
+      label: "Features",
+      count: films.filter((f) => f.category === "Feature").length,
+    },
     { key: "SHORT", label: "Shorts", count: films.filter((f) => f.category === "Short").length },
-    { key: "MUSIC", label: "Music Films", count: films.filter((f) => f.category === "Music").length },
-    { key: "COMMERCIAL", label: "Commercial", count: films.filter((f) => f.category === "Commercial").length },
+    {
+      key: "MUSIC",
+      label: "Music Films",
+      count: films.filter((f) => f.category === "Music").length,
+    },
+    {
+      key: "COMMERCIAL",
+      label: "Commercial",
+      count: films.filter((f) => f.category === "Commercial").length,
+    },
   ];
 
   return (
-    <div className="grain min-h-[100svh] px-5 pb-28 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe bg-warm-black">
+    <div className="min-h-[100svh] px-5 pb-28 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe bg-warm-black">
       {/* Header Slate */}
       <Reveal>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
@@ -45,9 +62,7 @@ export function FilmsIndexComponent() {
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber animate-pulse" />
             INDEX // 007 CELLULOID & SENSOR SLATES
           </p>
-          <p className="text-meta text-taupe/70 font-mono">
-            ARCHIVE REF: 1111-CAT-2026
-          </p>
+          <p className="text-meta text-taupe/70 font-mono">ARCHIVE REF: 1111-CAT-2026</p>
         </div>
 
         <div className="mt-8 sm:mt-12 flex flex-col md:flex-row md:items-end md:justify-between gap-8">
@@ -58,12 +73,13 @@ export function FilmsIndexComponent() {
               <span className="text-taupe font-normal">Every frame committed to record.</span>
             </h1>
             <p className="text-body-lg text-cream/60 mt-4 max-w-xl leading-relaxed">
-              Features, shorts, and audiovisual experiments crafted in Mumbai. Produced slowly with small crews, natural light, and quiet intention.
+              Features, shorts, and audiovisual experiments crafted in Mumbai. Produced slowly with
+              small crews, natural light, and quiet intention.
             </p>
           </div>
 
           {/* View Mode Switcher */}
-          <div className="flex items-center gap-1 self-start rounded-sm border border-border/80 bg-obsidian/80 p-1 backdrop-blur-sm">
+          <div className="flex items-center gap-1 self-start rounded-sm border border-border/80 bg-obsidian/80 p-1">
             <button
               type="button"
               onClick={() => setViewMode("FRAMES")}
@@ -138,17 +154,19 @@ export function FilmsIndexComponent() {
                 <div className="relative overflow-hidden rounded-sm bg-obsidian border border-border/80 transition-all duration-500 group-hover:border-cream/30">
                   <div
                     className={
-                      i === 0
-                        ? "aspect-[16/10] sm:aspect-[21/9]"
-                        : "aspect-[16/10] sm:aspect-video"
+                      i === 0 ? "aspect-[16/10] sm:aspect-[21/9]" : "aspect-[16/10] sm:aspect-video"
                     }
                   >
                     <img
-                      src={film.hero}
+                      {...responsive(
+                        film.hero,
+                        i === 0 ? "100vw" : "(min-width: 768px) 50vw, 100vw",
+                      )}
                       alt={film.title}
-                      width={1536}
-                      height={864}
+                      width={1920}
+                      height={1080}
                       loading={i < 2 ? "eager" : "lazy"}
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-[1200ms] ease-[var(--ease-cinema)] group-hover:scale-[1.03]"
                     />
                   </div>
@@ -158,16 +176,16 @@ export function FilmsIndexComponent() {
 
                   {/* Top Archival Badges */}
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-[10px] font-mono tracking-widest text-cream/75 drop-shadow-md">
-                    <span className="bg-obsidian/85 px-2 py-0.5 rounded-xs border border-border/70 backdrop-blur-sm">
+                    <span className="bg-obsidian/85 px-2 py-0.5 rounded-xs border border-border/70">
                       REEL 0{i + 1} // {film.year}
                     </span>
-                    <span className="bg-obsidian/85 px-2 py-0.5 rounded-xs border border-border/70 backdrop-blur-sm text-sand">
+                    <span className="bg-obsidian/85 px-2 py-0.5 rounded-xs border border-border/70 text-sand">
                       {film.category.toUpperCase()} · {film.runtime}
                     </span>
                   </div>
 
                   {/* Bottom Hover Action Indicator */}
-                  <div className="absolute bottom-3 right-3 text-meta text-cream opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-obsidian/90 px-3 py-1 border border-cream/30 backdrop-blur-sm">
+                  <div className="absolute bottom-3 right-3 text-meta text-cream opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-obsidian/90 px-3 py-1 border border-cream/30">
                     OPEN SLATE →
                   </div>
                 </div>
@@ -201,7 +219,7 @@ export function FilmsIndexComponent() {
         </ul>
       ) : (
         /* View Mode 2: Archival Catalog Table */
-        <div className="mt-12 sm:mt-16 overflow-hidden border border-border/80 bg-obsidian/50 rounded-sm backdrop-blur-sm">
+        <div className="mt-12 sm:mt-16 overflow-hidden border border-border/80 bg-obsidian/50 rounded-sm">
           <div className="relative">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -254,7 +272,7 @@ export function FilmsIndexComponent() {
               <div className="pointer-events-none fixed bottom-12 right-12 z-40 hidden lg:block w-72 overflow-hidden rounded-sm border border-amber/50 bg-obsidian shadow-2xl animate-fade-in">
                 <div className="aspect-[16/10] overflow-hidden">
                   <img
-                    src={hoveredFilm.hero}
+                    src={thumb(hoveredFilm.hero)}
                     alt={hoveredFilm.title}
                     className="h-full w-full object-cover"
                   />
@@ -272,7 +290,10 @@ export function FilmsIndexComponent() {
       )}
 
       {/* Archival Vault Footer Note */}
-      <Reveal delay={0.2} className="mt-20 border-t border-border/60 pt-8 flex flex-col sm:flex-row items-baseline justify-between gap-4 text-meta text-taupe/70 font-mono">
+      <Reveal
+        delay={0.2}
+        className="mt-20 border-t border-border/60 pt-8 flex flex-col sm:flex-row items-baseline justify-between gap-4 text-meta text-taupe/70 font-mono"
+      >
         <div>11:11 PICTURES SCREENING ARCHIVE // 35MM VISION3 & DIGITAL CINEMA</div>
         <div>ALL FRAMES PROTECTED UNDER PRIVATE DISTRIBUTION</div>
       </Reveal>

@@ -1,12 +1,6 @@
 ﻿import React from "react";
 
-export function Logo({
-  className,
-  draw = false,
-}: {
-  className?: string;
-  draw?: boolean;
-}) {
+export function Logo({ className, draw = false }: { className?: string; draw?: boolean }) {
   return (
     <svg
       viewBox="0 0 64 72"
@@ -32,13 +26,7 @@ export function Logo({
   );
 }
 
-export function BrandLogo({
-  className,
-  large = false,
-}: {
-  className?: string;
-  large?: boolean;
-}) {
+export function BrandLogo({ className, large = false }: { className?: string; large?: boolean }) {
   return (
     <span className={`flex flex-col leading-none items-start ${className ?? ""}`}>
       <span

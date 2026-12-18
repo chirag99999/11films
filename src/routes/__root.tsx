@@ -1,15 +1,17 @@
 import {
   Outlet,
-  ScrollRestoration,
   createRootRoute,
   Link,
   HeadContent,
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
 import { Logo, BrandLogo } from "@/components/Logo";
 import { Cursor } from "@/components/Cursor";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { getLenis, lockScroll, setLenis } from "@/lib/smooth";
 import styles from "@/styles.css?url";
 
 export const Route = createRootRoute({
@@ -34,6 +36,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: styles },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
@@ -65,21 +68,45 @@ function Header() {
     setMenuOpen(false);
   }, [pathname]);
 
-  // Lock body scroll when mobile menu is open
+  // Stop page scrolling while the mobile menu is open
   useEffect(() => {
-    if (menuOpen) {
-      document.body.classList.add("overflow-hidden");
-    } else {
-      document.body.classList.remove("overflow-hidden");
-    }
-    return () => document.body.classList.remove("overflow-hidden");
+    if (!menuOpen) return;
+    lockScroll(true);
+    return () => lockScroll(false);
   }, [menuOpen]);
+
+  // Tuck the header away while scrolling down, bring it back on the way up,
+  // and give it a backdrop once the page has moved off the top.
+  const headerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    let lastY = window.scrollY;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const y = window.scrollY;
+      header.classList.toggle("is-scrolled", y > 40);
+      header.classList.toggle("is-hidden", y > lastY && y > 160 && !menuOpen);
+      lastY = y;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [menuOpen, pathname]);
 
   return (
     <>
       <header
+        ref={headerRef}
         id="site-nav"
-        className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 py-4 md:px-10 md:py-7 transition-all duration-300"
+        className="site-header fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 py-4 md:px-10 md:py-6"
       >
         <Link
           to="/"
@@ -92,7 +119,11 @@ function Header() {
 
         {/* Desktop & Tablet Navigation */}
         <nav className="hidden items-center gap-6 md:flex md:gap-8">
-          {navLinks.map((link) => (
+          {[
+            ...navLinks.slice(0, 3),
+            { to: "/services", label: "Services" } as const,
+            navLinks[3],
+          ].map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -197,77 +228,74 @@ function Footer() {
             Contact
           </Link>
         </div>
-        <p className="text-meta text-taupe/70">© 2026 11:11 Pictures</p>
+        <div className="flex flex-col gap-2 md:items-end">
+          <p className="text-meta text-taupe/70">© 2026 11:11 Pictures</p>
+          <Link to="/credits" className="text-meta link-line text-taupe/50 hover:text-cream">
+            Photo credits
+          </Link>
+        </div>
       </div>
     </footer>
   );
 }
 
-function RootComponent() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-
+function useSmoothScroll(pathname: string) {
+  // One Lenis instance drives scrolling; GSAP's ticker drives Lenis, and every
+  // Lenis frame updates ScrollTrigger, so pinned sections never lag behind.
   useEffect(() => {
-    let lenisInstance: any;
-    let tickerCallback: ((time: number) => void) | undefined;
-    let resizeCleanup: (() => void) | undefined;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lenis = new Lenis({
+      lerp: reduce ? 1 : 0.1,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.4,
+      autoRaf: false,
+      anchors: true,
+    });
+    setLenis(lenis);
 
-    Promise.all([
-      import("lenis"),
-      import("gsap"),
-      import("gsap/ScrollTrigger"),
-    ])
-      .then(([{ default: Lenis }, { default: gsap }, { ScrollTrigger }]) => {
-        gsap.registerPlugin(ScrollTrigger);
+    const progress = document.getElementById("scroll-progress");
+    lenis.on("scroll", (e: Lenis) => {
+      ScrollTrigger.update();
+      if (progress) progress.style.transform = `scaleX(${e.progress || 0})`;
+    });
 
-        const lenis = new Lenis({
-          lerp: 0.08,
-          wheelMultiplier: 0.95,
-          touchMultiplier: 1.25,
-          infinite: false,
-        });
-        lenisInstance = lenis;
-
-        // Synchronize ScrollTrigger with Lenis
-        lenis.on("scroll", ScrollTrigger.update);
-
-        tickerCallback = (time: number) => {
-          lenis.raf(time * 1000);
-        };
-        gsap.ticker.add(tickerCallback);
-        gsap.ticker.lagSmoothing(0);
-
-        const handleResize = () => {
-          ScrollTrigger.refresh();
-        };
-        window.addEventListener("resize", handleResize);
-        window.addEventListener("orientationchange", handleResize);
-
-        resizeCleanup = () => {
-          window.removeEventListener("resize", handleResize);
-          window.removeEventListener("orientationchange", handleResize);
-        };
-      })
-      .catch(() => {
-        /* ignore SSR / unsupported */
-      });
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
-      resizeCleanup?.();
-      if (tickerCallback) {
-        import("gsap")
-          .then(({ default: gsap }) => {
-            gsap.ticker.remove(tickerCallback!);
-          })
-          .catch(() => {});
-      }
-      lenisInstance?.destroy();
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      setLenis(null);
     };
   }, []);
 
-  // Smooth reset scroll position on route transitions
+  // Every route starts at the top. Jump there before paint, then let
+  // ScrollTrigger re-measure once the new page's images and pins are in place.
+  const first = useRef(true);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+    const id = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    return () => window.clearTimeout(id);
   }, [pathname]);
+
+  // Images arriving late change page height: re-measure once they have loaded.
+  useEffect(() => {
+    const onLoad = () => ScrollTrigger.refresh();
+    window.addEventListener("load", onLoad);
+    return () => window.removeEventListener("load", onLoad);
+  }, []);
+}
+
+function RootComponent() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useSmoothScroll(pathname);
 
   return (
     <html lang="en">
@@ -275,13 +303,14 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body>
+        <div id="scroll-progress" className="scroll-progress" aria-hidden="true" />
+        <div className="film-grain" aria-hidden="true" />
         <Cursor />
         <Header />
-        <main>
+        <main key={pathname} className="page-enter">
           <Outlet />
         </main>
         <Footer />
-        <ScrollRestoration />
         <Scripts />
       </body>
     </html>

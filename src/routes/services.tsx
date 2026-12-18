@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { stills } from "@/data/films";
+import { responsive } from "@/data/images";
 import { Reveal } from "@/components/Reveal";
 
 export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
       { title: "Production Capabilities & Deliverables — 11:11 Pictures" },
-      { name: "description", content: "From the first page to the final frame. Complete cinema production services for features, commercials, and music films." },
+      {
+        name: "description",
+        content:
+          "From the first page to the final frame. Complete cinema production services for features, commercials, and music films.",
+      },
     ],
   }),
   component: ServicesComponent,
@@ -42,7 +47,8 @@ const serviceItems: ServiceDetail[] = [
     n: "02",
     name: "Pre-Production",
     img: stills.coast,
-    headline: "Casting, locations, lens tests, and the disciplined preparation that saves pictures.",
+    headline:
+      "Casting, locations, lens tests, and the disciplined preparation that saves pictures.",
     note: "Finding faces that hold the screen, locations that act as living characters, and optics tailored to the script.",
     deliverables: [
       "Authentic Street & Actor Casting",
@@ -56,7 +62,8 @@ const serviceItems: ServiceDetail[] = [
     n: "03",
     name: "Cinema Production",
     img: stills.crew,
-    headline: "Small crews on set. Large format cinema cameras. Natural light where we can find it.",
+    headline:
+      "Small crews on set. Large format cinema cameras. Natural light where we can find it.",
     note: "We run focused, low-noise sets that allow actors to breathe and genuine moments to unfold.",
     deliverables: [
       "Principal Photography Execution",
@@ -98,7 +105,8 @@ const serviceItems: ServiceDetail[] = [
     n: "06",
     name: "Music / Visuals",
     img: stills.rooftop,
-    headline: "Music films, live rooftop sessions, and visual pieces built around a single pure idea.",
+    headline:
+      "Music films, live rooftop sessions, and visual pieces built around a single pure idea.",
     note: "Capturing musical performance as physical presence, combining real room reverb with cinematic framing.",
     deliverables: [
       "Single-Take Music Visuals",
@@ -139,23 +147,29 @@ export function ServicesComponent() {
   const currentItem = serviceItems[activeIdx] ?? serviceItems[0]!;
 
   return (
-    <div className="relative min-h-[100svh] overflow-hidden bg-warm-black text-cream">
-      {/* Dynamic Background Image Layer */}
-      {serviceItems.map((item, i) => (
-        <img
-          key={item.n}
-          src={item.img}
-          alt=""
-          width={1536}
-          height={864}
-          loading="lazy"
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-all duration-[1200ms] ease-[var(--ease-cinema)] ${
-            activeIdx === i ? "scale-100 opacity-30 sm:opacity-40" : "scale-105 opacity-0"
-          }`}
-        />
-      ))}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-warm-black via-warm-black/90 to-warm-black/60" />
+    <div className="relative min-h-[100svh] overflow-x-clip bg-warm-black text-cream">
+      {/* Background image layer: one screen tall and sticky, instead of
+          stretching full-size images down the whole page. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none sticky top-0 -mb-[100svh] h-[100svh] overflow-hidden"
+      >
+        {serviceItems.map((item, i) => (
+          <img
+            key={item.n}
+            {...responsive(item.img)}
+            alt=""
+            width={1920}
+            height={1080}
+            loading={i === 0 ? "eager" : "lazy"}
+            decoding="async"
+            className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1200ms] ease-[var(--ease-cinema)] ${
+              activeIdx === i ? "scale-100 opacity-30 sm:opacity-40" : "scale-105 opacity-0"
+            }`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-r from-warm-black via-warm-black/90 to-warm-black/60" />
+      </div>
 
       <div className="relative px-5 pb-24 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe">
         {/* Header Slate */}
@@ -165,9 +179,7 @@ export function ServicesComponent() {
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber animate-pulse" />
               CAPABILITIES // 06 PRODUCTION DIVISIONS
             </p>
-            <p className="text-meta text-taupe font-mono">
-              END-TO-END CINEMATIC ARCHITECTURE
-            </p>
+            <p className="text-meta text-taupe font-mono">END-TO-END CINEMATIC ARCHITECTURE</p>
           </div>
 
           <h1 className="mt-8 sm:mt-12 text-h1 text-cream font-medium tracking-tight">
@@ -176,7 +188,8 @@ export function ServicesComponent() {
             to the final frame.
           </h1>
           <p className="mt-4 text-body-lg text-cream/65 max-w-xl leading-relaxed">
-            We don't outsource our craft. Every element — from treatment drafting and location recce to 4K color grading and Atmos sound mixing — is handled within our studio collective.
+            We don't outsource our craft. Every element — from treatment drafting and location recce
+            to 4K color grading and Atmos sound mixing — is handled within our studio collective.
           </p>
         </Reveal>
 
@@ -216,14 +229,12 @@ export function ServicesComponent() {
 
           {/* Right Column: Live Archival Slate & Deliverables */}
           <div className="lg:col-span-6">
-            <div className="sticky top-32 rounded-sm border border-border/80 bg-obsidian/85 p-6 sm:p-8 backdrop-blur-md shadow-2xl">
+            <div className="sticky top-32 rounded-sm border border-border/80 bg-obsidian/85 p-6 sm:p-8 shadow-2xl">
               <div className="flex items-center justify-between border-b border-border/70 pb-3">
                 <span className="text-meta text-amber font-mono">
                   DIVISION {currentItem.n} // {currentItem.name.toUpperCase()}
                 </span>
-                <span className="text-meta text-taupe font-mono">
-                  {currentItem.equipment}
-                </span>
+                <span className="text-meta text-taupe font-mono">{currentItem.equipment}</span>
               </div>
 
               <h2 className="text-h3 text-cream mt-5 font-normal leading-snug">
@@ -239,7 +250,10 @@ export function ServicesComponent() {
                 <p className="text-meta text-sand font-mono mb-4">GUARANTEED DELIVERABLES</p>
                 <ul className="space-y-2.5">
                   {currentItem.deliverables.map((deliv, idx) => (
-                    <li key={idx} className="flex items-start gap-3 text-xs sm:text-sm text-cream/90 font-mono">
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 text-xs sm:text-sm text-cream/90 font-mono"
+                    >
                       <span className="text-amber">✓</span>
                       <span>{deliv}</span>
                     </li>
@@ -251,7 +265,9 @@ export function ServicesComponent() {
               <div className="mt-10 border-t border-border/60 pt-6 flex flex-col sm:flex-row items-baseline justify-between gap-4">
                 <div>
                   <p className="text-meta text-taupe font-mono">READY TO ENGAGE?</p>
-                  <p className="text-xs text-cream/80 font-mono mt-0.5">Let's discuss dates & treatments</p>
+                  <p className="text-xs text-cream/80 font-mono mt-0.5">
+                    Let's discuss dates & treatments
+                  </p>
                 </div>
                 <Link
                   to="/contact"

@@ -1,9 +1,6 @@
-﻿import gsap from "gsap";
+﻿import { gsap } from "@/lib/gsap";
 
-export function expandFilmThumbnail(
-  imgElement: HTMLImageElement,
-  onNavigate: () => void
-) {
+export function expandFilmThumbnail(imgElement: HTMLImageElement, onNavigate: () => void) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     onNavigate();
     return;

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
-import { films, Film } from "@/data/films";
+import { memo, useCallback, useMemo, useState } from "react";
+import { films, type Film } from "@/data/films";
+import { thumb } from "@/data/images";
 import { Reveal } from "@/components/Reveal";
 import { BrandLogo } from "@/components/Logo";
 
@@ -8,7 +9,11 @@ export const Route = createFileRoute("/archive")({
   head: () => ({
     meta: [
       { title: "Dark Room Archive // 144 Frames — 11:11 Pictures" },
-      { name: "description", content: "Every frame we kept in one dark room. 144 archival frames extracted from 7 pictures by 11:11 Pictures." },
+      {
+        name: "description",
+        content:
+          "Every frame we kept in one dark room. 144 archival frames extracted from 7 pictures by 11:11 Pictures.",
+      },
     ],
   }),
   component: ArchiveComponent,
@@ -30,6 +35,49 @@ interface FrameItem {
   sceneName: string;
 }
 
+// One cell of the contact sheet. Memoised so hovering a frame only re-renders
+// the two cells whose active state changed, not all 144.
+const SheetFrame = memo(function SheetFrame({
+  item,
+  active,
+  onSelect,
+}: {
+  item: FrameItem;
+  active: boolean;
+  onSelect: (item: FrameItem) => void;
+}) {
+  return (
+    <li className="relative aspect-[4/3]">
+      <button
+        type="button"
+        onClick={() => onSelect(item)}
+        onMouseEnter={() => onSelect(item)}
+        aria-label={`${item.film.title}, frame ${item.id}`}
+        className={`archive-frame group absolute inset-0 block w-full overflow-hidden rounded-[2px] border bg-charcoal ${
+          active ? "is-active z-30 border-amber" : "border-border/60"
+        }`}
+      >
+        <img
+          src={thumb(item.still)}
+          alt=""
+          width={960}
+          height={540}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+          style={{
+            objectPosition: `${(item.id * 41) % 100}% ${(item.id * 29) % 100}%`,
+            transform: `scale(${1 + (item.id % 4) * 0.12})`,
+          }}
+        />
+        <span className="pointer-events-none absolute bottom-0.5 right-0.5 bg-obsidian/80 px-1 font-mono text-[8px] text-cream/70 opacity-0 group-hover:opacity-100">
+          #{item.id}
+        </span>
+      </button>
+    </li>
+  );
+});
+
 export function ArchiveComponent() {
   const [selectedMood, setSelectedMood] = useState<MoodFilter>("ALL");
   const [density, setDensity] = useState<DensityMode>("SHEET");
@@ -46,12 +94,27 @@ export function ArchiveComponent() {
       "AMBER",
       "NIGHT",
     ];
-    const lenses = ["32mm Cooke", "50mm Cooke Anamorphic", "75mm Anamorphic", "40mm Kowa", "65mm Ultra"];
-    const scenes = ["Golden Hour Horizon", "Quiet Table Lamp", "Corridor Stride", "Rain On Double Pane", "Dawn Rooftop Solo", "Coast Cliff Edge"];
+    const lenses = [
+      "32mm Cooke",
+      "50mm Cooke Anamorphic",
+      "75mm Anamorphic",
+      "40mm Kowa",
+      "65mm Ultra",
+    ];
+    const scenes = [
+      "Golden Hour Horizon",
+      "Quiet Table Lamp",
+      "Corridor Stride",
+      "Rain On Double Pane",
+      "Dawn Rooftop Solo",
+      "Coast Cliff Edge",
+    ];
 
     return Array.from({ length: TOTAL_FRAMES }, (_, i) => {
-      const film = films[(i * 7 + Math.floor(i / 16)) % films.length]!;
-      const still = film.gallery[i % film.gallery.length]!;
+      // Spread films and stills so neighbouring cells never repeat
+      const film = films[(i * 3 + Math.floor(i / 7)) % films.length]!;
+      const pool = film.gallery;
+      const still = pool[(i + Math.floor(i / films.length)) % pool.length]!;
       const mood = moods[i % moods.length]!;
       const hours = String(Math.floor(i / 60)).padStart(2, "0");
       const minutes = String((i * 7) % 60).padStart(2, "0");
@@ -71,6 +134,8 @@ export function ArchiveComponent() {
     });
   }, []);
 
+  const selectFrame = useCallback((item: FrameItem) => setActiveFrame(item), []);
+
   const filteredFrames = useMemo(() => {
     if (selectedMood === "ALL") return allFrames;
     return allFrames.filter((f) => f.mood === selectedMood);
@@ -78,7 +143,7 @@ export function ArchiveComponent() {
 
   return (
     <div
-      className={`grain min-h-[100svh] px-4 sm:px-6 pb-28 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe transition-colors duration-700 ${
+      className={`min-h-[100svh] px-4 sm:px-6 pb-28 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe transition-colors duration-700 ${
         ambientLight === "10%" ? "bg-[#0A0908]" : "bg-[#141210]"
       }`}
     >
@@ -109,7 +174,8 @@ export function ArchiveComponent() {
             in one dark room.
           </h1>
           <p className="mt-4 sm:mt-6 text-body-lg text-cream/65 max-w-2xl leading-relaxed">
-            A chronological contact sheet of light, stillness, and celluloid grain. Hover or tap any negative to reveal camera metadata, timecode, and film details.
+            A chronological contact sheet of light, stillness, and celluloid grain. Hover or tap any
+            negative to reveal camera metadata, timecode, and film details.
           </p>
         </div>
       </Reveal>
@@ -172,34 +238,12 @@ export function ArchiveComponent() {
         <Reveal delay={0.15} className="mx-auto mt-10 sm:mt-16">
           <ul className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12 xl:grid-cols-16 gap-1.5 md:gap-2">
             {filteredFrames.map((item) => (
-              <li key={item.id} className="relative aspect-[4/3]">
-                <button
-                  type="button"
-                  onClick={() => setActiveFrame(item)}
-                  onMouseEnter={() => setActiveFrame(item)}
-                  aria-label={`${item.film.title}, frame ${item.id}`}
-                  className={`archive-frame group absolute inset-0 block w-full overflow-hidden rounded-[2px] border ${
-                    activeFrame?.id === item.id ? "border-amber z-30" : "border-border/60 bg-charcoal"
-                  }`}
-                >
-                  <img
-                    src={item.still}
-                    alt=""
-                    width={1536}
-                    height={864}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                    style={{
-                      objectPosition: `${(item.id * 41) % 100}% ${(item.id * 29) % 100}%`,
-                      transform: `scale(${1.3 + (item.id % 4) * 0.2})`,
-                    }}
-                  />
-                  {/* Subtle frame edge code */}
-                  <span className="pointer-events-none absolute bottom-0.5 right-0.5 text-[8px] font-mono text-cream/70 opacity-0 group-hover:opacity-100 bg-obsidian/80 px-1">
-                    #{item.id}
-                  </span>
-                </button>
-              </li>
+              <SheetFrame
+                key={item.id}
+                item={item}
+                active={activeFrame?.id === item.id}
+                onSelect={selectFrame}
+              />
             ))}
           </ul>
         </Reveal>
@@ -214,11 +258,12 @@ export function ArchiveComponent() {
               >
                 <div className="relative aspect-[16/10] overflow-hidden rounded-xs bg-charcoal">
                   <img
-                    src={item.still}
+                    src={thumb(item.still)}
                     alt=""
-                    width={1536}
-                    height={864}
+                    width={960}
+                    height={540}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-cinema)] group-hover:scale-105"
                   />
                   <div className="absolute top-2 left-2 text-[9px] font-mono bg-obsidian/85 px-1.5 py-0.5 text-sand border border-border">
@@ -244,7 +289,7 @@ export function ArchiveComponent() {
 
       {/* Floating Active Frame Inspector Slate */}
       {activeFrame && (
-        <div className="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-8 z-50 max-w-md rounded-sm border border-amber/70 bg-obsidian/95 p-5 shadow-2xl backdrop-blur-xl animate-fade-in">
+        <div className="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-8 z-50 max-w-md rounded-sm border border-amber/70 bg-obsidian/95 p-5 shadow-2xl animate-fade-in">
           <div className="flex items-center justify-between border-b border-border/70 pb-2">
             <span className="text-meta text-amber font-mono flex items-center gap-2">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber animate-ping" />
@@ -261,25 +306,30 @@ export function ArchiveComponent() {
 
           <div className="mt-3 flex gap-4 items-center">
             <div className="w-24 aspect-[16/10] overflow-hidden rounded-xs border border-border shrink-0">
-              <img
-                src={activeFrame.still}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <img src={thumb(activeFrame.still)} alt="" className="h-full w-full object-cover" />
             </div>
             <div>
               <h3 className="text-base text-cream font-medium">{activeFrame.film.title}</h3>
               <p className="text-xs text-taupe font-mono mt-0.5">
-                {activeFrame.film.category} · {activeFrame.film.year} · DIR. {activeFrame.film.director}
+                {activeFrame.film.category} · {activeFrame.film.year} · DIR.{" "}
+                {activeFrame.film.director}
               </p>
             </div>
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] font-mono border-t border-border/50 pt-2 text-taupe">
-            <div>TIMECODE: <span className="text-cream">{activeFrame.timecode}</span></div>
-            <div>OPTICS: <span className="text-cream">{activeFrame.lens}</span></div>
-            <div>BALANCE: <span className="text-cream">{activeFrame.colorTemp}</span></div>
-            <div>ASPECT: <span className="text-amber">2.39:1 ANAMORPHIC</span></div>
+            <div>
+              TIMECODE: <span className="text-cream">{activeFrame.timecode}</span>
+            </div>
+            <div>
+              OPTICS: <span className="text-cream">{activeFrame.lens}</span>
+            </div>
+            <div>
+              BALANCE: <span className="text-cream">{activeFrame.colorTemp}</span>
+            </div>
+            <div>
+              ASPECT: <span className="text-amber">2.39:1 ANAMORPHIC</span>
+            </div>
           </div>
 
           <div className="mt-4 pt-2 border-t border-border/50 flex items-center justify-between">
@@ -296,8 +346,14 @@ export function ArchiveComponent() {
       )}
 
       {/* Brand Watermark Outro */}
-      <Reveal delay={0.2} className="mt-24 sm:mt-32 flex flex-col items-center justify-center text-center">
-        <BrandLogo large className="text-cream/40 transition-colors duration-500 hover:text-cream/80" />
+      <Reveal
+        delay={0.2}
+        className="mt-24 sm:mt-32 flex flex-col items-center justify-center text-center"
+      >
+        <BrandLogo
+          large
+          className="text-cream/40 transition-colors duration-500 hover:text-cream/80"
+        />
         <p className="text-meta text-taupe/60 font-mono mt-6">
           SCREENING ROOM ARCHIVES // ALL 144 STILLS CATALOGUED IN CELLULOID NEGATIVE
         </p>

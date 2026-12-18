@@ -1,7 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
 import { getFilm, getNextFilm } from "@/data/films";
+import { responsive, thumb } from "@/data/images";
+import { gsap } from "@/lib/gsap";
+import { lockScroll } from "@/lib/smooth";
 import { Reveal } from "@/components/Reveal";
 
 export const Route = createFileRoute("/films/$slug")({
@@ -13,10 +15,7 @@ export const Route = createFileRoute("/films/$slug")({
   head: ({ loaderData }) => {
     if (!loaderData) {
       return {
-        meta: [
-          { title: "Not found — 11:11 Pictures" },
-          { name: "robots", content: "noindex" },
-        ],
+        meta: [{ title: "Not found — 11:11 Pictures" }, { name: "robots", content: "noindex" }],
       };
     }
     const { film } = loaderData;
@@ -51,21 +50,19 @@ export function FilmDetailComponent() {
     const el = heroRef.current;
     if (!el) return;
 
-    let mm: ReturnType<typeof gsap.matchMedia> | undefined;
-
-    import("gsap/ScrollTrigger").then(({ ScrollTrigger }) => {
-      if (!heroRef.current) return;
-      gsap.registerPlugin(ScrollTrigger);
-
-      const q = gsap.utils.selector(el);
-      mm = gsap.matchMedia();
-
+    const q = gsap.utils.selector(el);
+    const mm = gsap.matchMedia();
+    {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(q("[data-img]"), { scale: 1.08 }, { scale: 1, duration: 2.2, ease: "power2.out" });
+        gsap.fromTo(
+          q("[data-img]"),
+          { scale: 1.08 },
+          { scale: 1, duration: 2.2, ease: "power2.out" },
+        );
         gsap.fromTo(
           q("[data-text]"),
           { autoAlpha: 0, y: 24 },
-          { autoAlpha: 1, y: 0, duration: 1, stagger: 0.12, delay: 0.5, ease: "power3.out" }
+          { autoAlpha: 1, y: 0, duration: 1, stagger: 0.12, delay: 0.5, ease: "power3.out" },
         );
         gsap.to(q("[data-img]"), {
           yPercent: 20,
@@ -78,10 +75,21 @@ export function FilmDetailComponent() {
           },
         });
       });
-    });
+    }
 
-    return () => mm?.revert();
+    return () => mm.revert();
   }, [film.slug]);
+
+  // Freeze the page behind an open modal
+  const modalOpen = screenerOpen || lightboxIndex !== null;
+  useEffect(() => {
+    if (!modalOpen) return;
+    lockScroll(true);
+    return () => lockScroll(false);
+  }, [modalOpen]);
+
+  // Swipe between stills in the lightbox on touch screens
+  const touchX = useRef<number | null>(null);
 
   // Keyboard navigation for stills lightbox
   useEffect(() => {
@@ -92,34 +100,41 @@ export function FilmDetailComponent() {
         setLightboxIndex((prev) => (prev !== null ? (prev + 1) % film.gallery.length : 0));
       }
       if (e.key === "ArrowLeft") {
-        setLightboxIndex((prev) => (prev !== null ? (prev - 1 + film.gallery.length) % film.gallery.length : 0));
+        setLightboxIndex((prev) =>
+          prev !== null ? (prev - 1 + film.gallery.length) % film.gallery.length : 0,
+        );
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxIndex, film.gallery.length]);
 
+  // There is no backend yet, so the request opens the visitor's email app
+  // with everything filled in, addressed to the studio.
   const handleScreenerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const subject = `Screener request: ${film.title}`;
+    const body = [
+      `Film: ${film.title} (${film.year})`,
+      `Name: ${screenerForm.name}`,
+      `Email: ${screenerForm.email}`,
+      `Affiliation: ${screenerForm.affiliation}`,
+    ].join("\n");
+    window.location.href = `mailto:hello@1111pictures.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setScreenerSent(true);
-    setTimeout(() => {
-      // Keep open to let user see confirmation
-    }, 2000);
   };
 
   return (
-    <article className="grain bg-warm-black text-cream selection:bg-amber selection:text-obsidian">
+    <article className="bg-warm-black text-cream selection:bg-amber selection:text-obsidian">
       {/* Hero Section */}
-      <section
-        ref={heroRef}
-        className="vignette relative h-[100svh] overflow-hidden bg-warm-black"
-      >
+      <section ref={heroRef} className="vignette relative h-[100svh] overflow-hidden bg-warm-black">
         <img
           data-img
-          src={film.hero}
+          {...responsive(film.hero)}
           alt={film.title}
-          width={1536}
-          height={864}
+          width={1920}
+          height={1080}
+          fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover"
         />
 
@@ -166,7 +181,7 @@ export function FilmDetailComponent() {
                 setScreenerSent(false);
                 setScreenerOpen(true);
               }}
-              className="text-meta group inline-flex items-center gap-3 sm:gap-4 self-start border border-amber/70 bg-amber/10 px-5 py-3.5 sm:px-7 sm:py-4 text-cream transition-all duration-300 hover:border-amber hover:bg-amber hover:text-obsidian md:self-auto backdrop-blur-sm shadow-lg"
+              className="text-meta group inline-flex items-center gap-3 sm:gap-4 self-start border border-amber/70 bg-amber/10 px-5 py-3.5 sm:px-7 sm:py-4 text-cream transition-all duration-300 hover:border-amber hover:bg-amber hover:text-obsidian md:self-auto shadow-lg"
             >
               <span className="block h-0 w-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-current" />
               REQUEST SCREENER
@@ -179,7 +194,7 @@ export function FilmDetailComponent() {
       <section className="px-5 py-20 sm:py-28 md:px-10 md:py-36 border-b border-border/70">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Column: Archival Specs Slate */}
-          <Reveal className="lg:col-span-4 border border-border/80 bg-obsidian/70 p-6 sm:p-8 rounded-sm backdrop-blur-sm self-start">
+          <Reveal className="lg:col-span-4 border border-border/80 bg-obsidian/70 p-6 sm:p-8 rounded-sm self-start">
             <div className="flex items-center justify-between border-b border-border/80 pb-3">
               <p className="text-meta text-amber font-mono">01 // PRODUCTION SLATE</p>
               <p className="text-meta text-taupe font-mono">35MM / DIGITAL</p>
@@ -230,9 +245,7 @@ export function FilmDetailComponent() {
           <Reveal className="lg:col-span-8 flex flex-col justify-between" delay={0.1}>
             <div>
               <p className="text-meta text-taupe font-mono">02 // SYNOPSIS & INTENT</p>
-              <h2 className="text-h2 text-cream mt-4 font-normal leading-snug">
-                "{film.logline}"
-              </h2>
+              <h2 className="text-h2 text-cream mt-4 font-normal leading-snug">"{film.logline}"</h2>
               <p className="text-body-lg mt-6 sm:mt-8 text-cream/70 leading-relaxed font-light">
                 {film.synopsis}
               </p>
@@ -242,11 +255,11 @@ export function FilmDetailComponent() {
             <div className="mt-10 sm:mt-14 border-l-2 border-amber/60 pl-6 sm:pl-8 py-2 bg-charcoal/30">
               <p className="text-meta text-amber font-mono">DIRECTOR'S NOTE</p>
               <p className="mt-3 text-sm sm:text-base italic text-cream/80 leading-relaxed">
-                "We wanted to build an experience where every second held weight. In cinema, stillness is not an absence of story; it is where the truth gathers before anything is spoken."
+                "We wanted to build an experience where every second held weight. In cinema,
+                stillness is not an absence of story; it is where the truth gathers before anything
+                is spoken."
               </p>
-              <p className="mt-3 text-meta text-taupe font-mono">
-                — {film.director}, Director
-              </p>
+              <p className="mt-3 text-meta text-taupe font-mono">— {film.director}, Director</p>
             </div>
           </Reveal>
         </div>
@@ -257,7 +270,9 @@ export function FilmDetailComponent() {
         <Reveal>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-meta text-taupe font-mono">03 // ARCHIVAL STILLS & FRAME INSPECTOR</p>
+              <p className="text-meta text-taupe font-mono">
+                03 // ARCHIVAL STILLS & FRAME INSPECTOR
+              </p>
               <h3 className="mt-2 text-h2 text-cream font-medium">Dark Room Contact Stills</h3>
             </div>
             <p className="text-meta text-taupe font-mono">
@@ -276,11 +291,12 @@ export function FilmDetailComponent() {
               >
                 <div className="aspect-[4/5] sm:aspect-[16/10] overflow-hidden">
                   <img
-                    src={still}
+                    src={thumb(still)}
                     alt={`${film.title} frame ${i + 1}`}
-                    width={1536}
-                    height={864}
+                    width={960}
+                    height={540}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-[1200ms] ease-[var(--ease-cinema)] group-hover:scale-[1.05]"
                   />
                 </div>
@@ -306,27 +322,33 @@ export function FilmDetailComponent() {
       <section className="px-5 py-20 sm:py-28 md:px-10 md:py-36 border-b border-border/70">
         <Reveal>
           <div className="flex items-center justify-between border-b border-border/60 pb-4 mb-8">
-            <p className="text-meta text-taupe font-mono">04 // PRODUCTION FOOTAGE & CAMERA FLOOR</p>
+            <p className="text-meta text-taupe font-mono">
+              04 // PRODUCTION FOOTAGE & CAMERA FLOOR
+            </p>
             <p className="text-meta text-sand font-mono">ON SET REPORT</p>
           </div>
           <div className="relative overflow-hidden rounded-sm border border-border/80 bg-obsidian">
             <img
-              src={film.gallery[1] ?? film.hero}
+              {...responsive(film.gallery[1] ?? film.hero)}
               alt={`Behind the scenes of ${film.title}`}
-              width={1536}
-              height={864}
+              width={1920}
+              height={1080}
               loading="lazy"
+              decoding="async"
               className="aspect-[16/10] sm:aspect-[21/9] w-full object-cover"
             />
             <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-warm-black via-warm-black/70 to-transparent p-6 sm:p-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
               <div>
                 <p className="text-meta text-amber font-mono">PRINCIPAL PHOTOGRAPHY</p>
-                <h4 className="text-h3 text-cream mt-1 font-medium">{film.title} Production Unit</h4>
+                <h4 className="text-h3 text-cream mt-1 font-medium">
+                  {film.title} Production Unit
+                </h4>
                 <p className="text-xs sm:text-sm text-taupe/90 max-w-lg mt-2 font-mono">
-                  Captured on location with natural light rigs, 5-person sound & camera team, and zero synthetic stage lighting.
+                  Captured on location with natural light rigs, 5-person sound & camera team, and
+                  zero synthetic stage lighting.
                 </p>
               </div>
-              <div className="text-meta text-taupe font-mono border border-border/70 bg-obsidian/80 px-4 py-2 self-start sm:self-auto backdrop-blur-sm">
+              <div className="text-meta text-taupe font-mono border border-border/70 bg-obsidian/80 px-4 py-2 self-start sm:self-auto">
                 WRAP: 35 PRODUCTION DAYS
               </div>
             </div>
@@ -341,29 +363,43 @@ export function FilmDetailComponent() {
             <p className="text-meta text-taupe font-mono">05 // ARCHIVAL CREDITS</p>
             <h3 className="text-h2 text-cream mt-3 font-normal">Cast & Crew</h3>
             <p className="text-xs sm:text-sm text-taupe/80 mt-3 max-w-xs leading-relaxed font-mono">
-              Every picture represents deep collaboration between our directors, cinematographers, sound artists, and editors.
+              Every picture represents deep collaboration between our directors, cinematographers,
+              sound artists, and editors.
             </p>
           </Reveal>
 
           <Reveal className="md:col-span-8" delay={0.1}>
             <dl className="divide-y divide-border/60 border-t border-b border-border/60">
               {film.credits.map((c) => (
-                <div key={c.role} className="flex items-baseline justify-between py-4 px-2 sm:px-4 hover:bg-charcoal/40 transition-colors">
+                <div
+                  key={c.role}
+                  className="flex items-baseline justify-between py-4 px-2 sm:px-4 hover:bg-charcoal/40 transition-colors"
+                >
                   <dt className="text-meta text-taupe font-mono shrink-0">{c.role}</dt>
-                  <dd className="text-cream text-right text-sm sm:text-base font-medium">{c.name}</dd>
+                  <dd className="text-cream text-right text-sm sm:text-base font-medium">
+                    {c.name}
+                  </dd>
                 </div>
               ))}
               <div className="flex items-baseline justify-between py-4 px-2 sm:px-4 hover:bg-charcoal/40 transition-colors">
                 <dt className="text-meta text-taupe font-mono shrink-0">Producer</dt>
-                <dd className="text-cream text-right text-sm sm:text-base font-medium">{film.producer}</dd>
+                <dd className="text-cream text-right text-sm sm:text-base font-medium">
+                  {film.producer}
+                </dd>
               </div>
               <div className="flex items-baseline justify-between py-4 px-2 sm:px-4 hover:bg-charcoal/40 transition-colors">
                 <dt className="text-meta text-taupe font-mono shrink-0">Color Master & Lab</dt>
-                <dd className="text-cream text-right text-sm sm:text-base font-medium">11:11 Grading Suite, Mumbai</dd>
+                <dd className="text-cream text-right text-sm sm:text-base font-medium">
+                  11:11 Grading Suite, Mumbai
+                </dd>
               </div>
               <div className="flex items-baseline justify-between py-4 px-2 sm:px-4 hover:bg-charcoal/40 transition-colors">
-                <dt className="text-meta text-taupe font-mono shrink-0">Sound Design & Atmos Mix</dt>
-                <dd className="text-cream text-right text-sm sm:text-base font-medium">Bandra Sound House</dd>
+                <dt className="text-meta text-taupe font-mono shrink-0">
+                  Sound Design & Atmos Mix
+                </dt>
+                <dd className="text-cream text-right text-sm sm:text-base font-medium">
+                  Bandra Sound House
+                </dd>
               </div>
             </dl>
           </Reveal>
@@ -378,11 +414,12 @@ export function FilmDetailComponent() {
         className="group relative block h-[60svh] md:h-[75svh] overflow-hidden bg-warm-black"
       >
         <img
-          src={next.hero}
+          {...responsive(next.hero)}
           alt={next.title}
-          width={1536}
-          height={864}
+          width={1920}
+          height={1080}
           loading="lazy"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover opacity-35 transition-all duration-[1500ms] ease-[var(--ease-cinema)] group-hover:scale-105 group-hover:opacity-75"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-warm-black via-warm-black/40 to-warm-black" />
@@ -402,14 +439,32 @@ export function FilmDetailComponent() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[100] flex flex-col justify-between bg-obsidian/95 p-4 sm:p-8 backdrop-blur-xl animate-fade-in"
+          className="fixed inset-0 z-[100] flex flex-col justify-between bg-obsidian/95 p-4 sm:p-8  animate-fade-in"
           onClick={() => setLightboxIndex(null)}
+          onTouchStart={(e) => {
+            touchX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            const start = touchX.current;
+            const end = e.changedTouches[0]?.clientX;
+            touchX.current = null;
+            if (start == null || end == null || Math.abs(end - start) < 40) return;
+            const n = film.gallery.length;
+            setLightboxIndex((prev) =>
+              prev === null ? 0 : (prev + (end < start ? 1 : -1) + n) % n,
+            );
+          }}
         >
           {/* Lightbox Top Bar */}
-          <div className="flex items-center justify-between text-meta text-cream/70 font-mono z-10" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex items-center justify-between text-meta text-cream/70 font-mono z-10"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center gap-3">
               <span className="text-amber">●</span>
-              <span>{film.title.toUpperCase()} // FRAME {lightboxIndex + 1} OF {film.gallery.length}</span>
+              <span>
+                {film.title.toUpperCase()} // FRAME {lightboxIndex + 1} OF {film.gallery.length}
+              </span>
             </div>
             <button
               type="button"
@@ -421,18 +476,30 @@ export function FilmDetailComponent() {
           </div>
 
           {/* Lightbox Center Image with Cinematic Aspect Frame */}
-          <div className="relative flex items-center justify-center flex-1 my-4" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="relative flex items-center justify-center flex-1 my-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="relative max-h-[80vh] max-w-[90vw] overflow-hidden rounded-xs border border-border shadow-2xl">
               <img
+                key={lightboxIndex}
                 src={film.gallery[lightboxIndex]!}
                 alt={`${film.title} full frame`}
-                className="max-h-[75vh] w-auto object-contain"
+                className="max-h-[75vh] w-auto object-contain animate-fade-in"
               />
               {/* Aspect Ratio Crop Marks */}
-              <div className="pointer-events-none absolute top-3 left-3 text-[10px] font-mono text-sand/80">⌜ 2.39:1</div>
-              <div className="pointer-events-none absolute top-3 right-3 text-[10px] font-mono text-sand/80">⌝ 50MM</div>
-              <div className="pointer-events-none absolute bottom-3 left-3 text-[10px] font-mono text-sand/80">⌞ 5600K</div>
-              <div className="pointer-events-none absolute bottom-3 right-3 text-[10px] font-mono text-sand/80">⌟ REEL 01</div>
+              <div className="pointer-events-none absolute top-3 left-3 text-[10px] font-mono text-sand/80">
+                ⌜ 2.39:1
+              </div>
+              <div className="pointer-events-none absolute top-3 right-3 text-[10px] font-mono text-sand/80">
+                ⌝ 50MM
+              </div>
+              <div className="pointer-events-none absolute bottom-3 left-3 text-[10px] font-mono text-sand/80">
+                ⌞ 5600K
+              </div>
+              <div className="pointer-events-none absolute bottom-3 right-3 text-[10px] font-mono text-sand/80">
+                ⌟ REEL 01
+              </div>
             </div>
 
             {/* Prev / Next Buttons */}
@@ -461,7 +528,10 @@ export function FilmDetailComponent() {
           </div>
 
           {/* Lightbox Bottom Info */}
-          <div className="flex items-center justify-between text-[11px] font-mono text-taupe z-10" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex items-center justify-between text-[11px] font-mono text-taupe z-10"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div>COOKE ANAMORPHIC /i FULL FRAME · 35MM EQUIVALENT</div>
             <div>USE ARROW KEYS OR SWIPE TO BROWSE</div>
           </div>
@@ -474,11 +544,11 @@ export function FilmDetailComponent() {
           role="dialog"
           aria-modal="true"
           aria-label={`Request screener for ${film.title}`}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-obsidian/95 p-4 pb-safe animate-fade-in backdrop-blur-xl"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-obsidian/95 p-4 pb-safe animate-fade-in"
           onClick={() => setScreenerOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-sm border border-border/90 bg-charcoal/95 p-6 sm:p-8 text-left shadow-2xl backdrop-blur-md"
+            className="w-full max-w-lg rounded-sm border border-border/90 bg-charcoal/95 p-6 sm:p-8 text-left shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border/80 pb-3">
@@ -494,15 +564,17 @@ export function FilmDetailComponent() {
 
             <h2 className="mt-4 text-h2 text-cream font-medium">{film.title}</h2>
             <p className="text-xs sm:text-sm text-taupe/90 mt-2 font-mono">
-              Private 4K preview links are reserved for festivals, curators, distributors, and press representatives.
+              Private 4K preview links are reserved for festivals, curators, distributors, and press
+              representatives.
             </p>
 
             {screenerSent ? (
               <div className="mt-6 border border-amber/60 bg-amber/10 p-5 rounded-xs animate-fade-in text-center">
                 <span className="text-2xl text-amber">✓</span>
-                <h4 className="text-base text-cream font-medium mt-2">Request Transmitted</h4>
+                <h4 className="text-base text-cream font-medium mt-2">Almost there</h4>
                 <p className="text-xs text-sand/90 mt-1 font-mono">
-                  An encrypted screener link with a 48-hour access token has been sent to {screenerForm.email || "your email"}.
+                  Your email app has opened with the request filled in. Press send and the studio
+                  will reply to {screenerForm.email || "you"} with a screener link.
                 </p>
                 <button
                   type="button"
@@ -527,7 +599,9 @@ export function FilmDetailComponent() {
                 </div>
 
                 <div>
-                  <label className="text-meta text-taupe font-mono block mb-1.5">Official Email</label>
+                  <label className="text-meta text-taupe font-mono block mb-1.5">
+                    Official Email
+                  </label>
                   <input
                     type="email"
                     required
@@ -542,7 +616,9 @@ export function FilmDetailComponent() {
                   <label className="text-meta text-taupe font-mono block mb-1.5">Affiliation</label>
                   <select
                     value={screenerForm.affiliation}
-                    onChange={(e) => setScreenerForm({ ...screenerForm, affiliation: e.target.value })}
+                    onChange={(e) =>
+                      setScreenerForm({ ...screenerForm, affiliation: e.target.value })
+                    }
                     className="w-full rounded-xs border border-border bg-obsidian/90 px-3.5 py-2.5 text-sm text-cream focus:border-amber focus:outline-none"
                   >
                     <option value="Festival / Programmer">Film Festival / Programmer</option>
@@ -558,7 +634,7 @@ export function FilmDetailComponent() {
                     type="submit"
                     className="w-full text-meta py-3.5 bg-amber text-obsidian font-bold tracking-widest transition-all duration-300 hover:bg-cream"
                   >
-                    DISPATCH SCREENER REQUEST →
+                    SEND SCREENER REQUEST →
                   </button>
                 </div>
               </form>

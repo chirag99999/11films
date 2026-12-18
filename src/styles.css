@@ -1,21 +1,42 @@
 @import "tailwindcss";
 
-@layer theme {
-  :root {
-    --background: #0C0B0A;
-    --foreground: #E8DED0;
-    --border: #241D18;
-    --obsidian: #10100F;
-    --charcoal: #181715;
-    --warm-black: #0C0B0A;
-    --cream: #E8DED0;
-    --sand: #C8B7A3;
-    --taupe: #8C7D70;
-    --amber: #C8793D;
-    --ease-cinema: cubic-bezier(0.76, 0, 0.24, 1);
-    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --font-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  }
+/* Design tokens. Declaring them in @theme is what makes Tailwind generate the
+   utilities used across the site (text-cream, bg-obsidian, border-border...). */
+@theme {
+  --color-background: #0c0b0a;
+  --color-foreground: #e8ded0;
+  --color-border: #2a221c;
+  --color-obsidian: #10100f;
+  --color-charcoal: #181715;
+  --color-cinema-brown: #241d18;
+  --color-warm-black: #0c0b0a;
+  --color-slate: #565a61;
+  --color-mauve: #777078;
+  --color-cream: #e8ded0;
+  --color-sand: #c8b7a3;
+  --color-taupe: #8c7d70;
+  --color-amber: #c8793d;
+  --color-terracotta: #a94d2e;
+  --font-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease-cinema: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-xs: 2px;
+}
+
+:root {
+  --background: var(--color-background);
+  --foreground: var(--color-foreground);
+  --border: var(--color-border);
+  --obsidian: var(--color-obsidian);
+  --charcoal: var(--color-charcoal);
+  --warm-black: var(--color-warm-black);
+  --cream: var(--color-cream);
+  --sand: var(--color-sand);
+  --taupe: var(--color-taupe);
+  --amber: var(--color-amber);
+  --terracotta: var(--color-terracotta);
+  --ease-cinema: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -40,13 +61,38 @@
     color: var(--obsidian);
   }
 
-  @media (pointer: fine) {
-    body, a, button {
-      cursor: none;
-    }
+  /* The native cursor is hidden only while the custom cursor is running. */
+  html.has-custom-cursor,
+  html.has-custom-cursor body,
+  html.has-custom-cursor a,
+  html.has-custom-cursor button,
+  html.has-custom-cursor [role="button"],
+  html.has-custom-cursor label,
+  html.has-custom-cursor select {
+    cursor: none;
   }
 
-  html.lenis, html.lenis body {
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea {
+    cursor: text;
+  }
+
+  html.scroll-locked,
+  html.scroll-locked body {
+    overflow: hidden;
+  }
+
+  img {
+    background-color: var(--charcoal);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--amber);
+    outline-offset: 3px;
+  }
+
+  html.lenis,
+  html.lenis body {
     height: auto;
   }
 
@@ -64,24 +110,235 @@
     content: "";
     pointer-events: none;
     z-index: 1;
-    background: linear-gradient(to top, var(--obsidian) 0%, transparent 35%),
-                linear-gradient(to bottom, rgba(24, 23, 21, 0.55) 0%, transparent 30%);
+    background:
+      linear-gradient(to top, var(--obsidian) 0%, transparent 35%),
+      linear-gradient(to bottom, rgba(24, 23, 21, 0.55) 0%, transparent 30%);
     position: absolute;
     inset: 0;
   }
 
+  /* Page-level classes kept for compatibility: the grain now lives in one
+     fixed overlay (.film-grain) so long pages do not repaint a blended layer. */
   .grain {
     position: relative;
   }
 
-  .grain:after {
-    content: "";
+  .film-grain {
     pointer-events: none;
-    opacity: 0.07;
-    mix-blend-mode: overlay;
+    position: fixed;
+    inset: -50%;
+    z-index: 60;
+    opacity: 0.06;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain-shift 0.9s steps(6) infinite;
+    will-change: transform;
+  }
+
+  @keyframes grain-shift {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    20% {
+      transform: translate3d(-4%, 3%, 0);
+    }
+    40% {
+      transform: translate3d(3%, -5%, 0);
+    }
+    60% {
+      transform: translate3d(-6%, -2%, 0);
+    }
+    80% {
+      transform: translate3d(5%, 4%, 0);
+    }
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /* Custom cursor */
+  .cursor-dot,
+  .cursor-ring {
+    pointer-events: none;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    will-change: transform;
+  }
+
+  .cursor-dot {
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 9999px;
+    background: var(--amber);
+    box-shadow: 0 0 0 1.5px rgba(12, 11, 10, 0.85);
+  }
+
+  .cursor-dot.is-label {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .cursor-ring {
+    width: 0;
+    height: 0;
+  }
+
+  .cursor-ring__inner {
     position: absolute;
-    inset: 0;
+    left: 0;
+    top: 0;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(232, 222, 208, 0.85);
+    box-shadow: 0 0 0 1px rgba(12, 11, 10, 0.35);
+    transform: translate(-50%, -50%) scale(1);
+    transition:
+      transform 0.35s var(--ease-out-expo),
+      background-color 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .cursor-ring.is-hover .cursor-ring__inner {
+    transform: translate(-50%, -50%) scale(1.6);
+    border-color: var(--amber);
+    background-color: rgba(200, 121, 61, 0.12);
+  }
+
+  .cursor-ring.is-label .cursor-ring__inner {
+    transform: translate(-50%, -50%) scale(2.2);
+    border-color: var(--amber);
+    background-color: var(--amber);
+  }
+
+  .cursor-ring.is-pressed .cursor-ring__inner {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+
+  .cursor-ring.is-label.is-pressed .cursor-ring__inner {
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+
+  .cursor-ring__label {
+    font-size: 5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--obsidian);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Thin amber reading-progress line at the top of the page */
+  .scroll-progress {
+    pointer-events: none;
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 70;
+    height: 2px;
+    background: linear-gradient(90deg, var(--terracotta), var(--amber));
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+
+  /* Header: transparent over heroes, frosted once scrolled, hides on scroll down */
+  .site-header {
+    transition:
+      transform 0.5s var(--ease-out-expo),
+      background-color 0.4s ease,
+      padding 0.4s ease;
+  }
+
+  .site-header.is-scrolled {
+    background-color: rgba(12, 11, 10, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .site-header.is-hidden {
+    transform: translate3d(0, -100%, 0);
+  }
+
+  @keyframes scroll-cue {
+    0% {
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+    45% {
+      transform: scaleY(1);
+      transform-origin: top;
+    }
+    55% {
+      transform: scaleY(1);
+      transform-origin: bottom;
+    }
+    100% {
+      transform: scaleY(0);
+      transform-origin: bottom;
+    }
+  }
+
+  /* Endless title strip */
+  .marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee 38s linear infinite;
+  }
+
+  .marquee-wrap:hover .marquee {
+    animation-play-state: paused;
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  /* Each route fades up as it mounts */
+  .page-enter {
+    animation: page-enter 0.7s var(--ease-out-expo) both;
+  }
+
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Slow drift on hero images so the frame never sits dead still */
+  .ken-burns {
+    animation: ken-burns 22s ease-in-out infinite alternate;
+  }
+
+  @keyframes ken-burns {
+    from {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+    to {
+      transform: scale(1.08) translate3d(-1.5%, -1%, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .film-grain,
+    .marquee,
+    .ken-burns,
+    .page-enter {
+      animation: none;
+    }
   }
 
   .link-line {
@@ -107,21 +364,27 @@
   }
 
   .archive-frame {
-    transition: transform 0.5s var(--ease-out-expo), filter 0.5s var(--ease-out-expo), z-index 0s;
-    filter: saturate(0.4) brightness(0.65);
+    transition:
+      transform 0.45s var(--ease-out-expo),
+      opacity 0.35s ease;
+    opacity: 0.55;
+  }
+
+  .archive-frame.is-active {
+    opacity: 1;
   }
 
   @media (hover: hover) {
     .archive-frame:hover {
-      filter: saturate(1) brightness(1);
+      opacity: 1;
       z-index: 20;
-      transform: scale(2.2);
+      transform: scale(1.6);
     }
   }
 
   @media (hover: none) {
     .archive-frame:active {
-      filter: saturate(1) brightness(1);
+      opacity: 1;
       transform: scale(1.1);
     }
   }

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { stills } from "@/data/films";
+import { thumb } from "@/data/images";
 import { Reveal } from "@/components/Reveal";
 import { ScrollFrames, Frame } from "@/components/ScrollFrames";
 
@@ -7,7 +8,11 @@ export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
       { title: "The Studio & Collective — 11:11 Pictures" },
-      { name: "description", content: "We make pictures. Stories that remain after the screen goes dark. An independent cinematic production house in Mumbai." },
+      {
+        name: "description",
+        content:
+          "We make pictures. Stories that remain after the screen goes dark. An independent cinematic production house in Mumbai.",
+      },
     ],
   }),
   component: AboutComponent,
@@ -51,13 +56,13 @@ const teamMembers = [
     name: "Maya Iyer",
     role: "Director / Co-Founder",
     note: "Directs with natural silence and behavioral truth. Featured at Rotterdam and Dharamshala.",
-    still: stills.interior,
+    still: stills.portrait,
   },
   {
     name: "Tomas Rivell",
     role: "Cinematographer",
     note: "Light sculptor. Dedicated to vintage Cooke glass, single-source lanterns, and 35mm grain.",
-    still: stills.rooftop,
+    still: stills.camera,
   },
   {
     name: "Sana Kapoor",
@@ -76,12 +81,14 @@ const teamMembers = [
 const studioCraft = [
   {
     category: "Optics & Emulsion",
-    specs: "Cooke Anamorphic /i Full Frame Plus · Kowa Vintage · Kodak Vision3 500T 35mm · ARRI Alexa LF",
+    specs:
+      "Cooke Anamorphic /i Full Frame Plus · Kowa Vintage · Kodak Vision3 500T 35mm · ARRI Alexa LF",
     desc: "We don't shoot high-sheen digital sharpness. We shoot organic, textured images that feel like physical memory.",
   },
   {
     category: "The Dark Room Suite",
-    specs: "DaVinci Resolve Advanced Panel · Barco DCI-P3 4K Laser Projection · 1000-nit Master HDR",
+    specs:
+      "DaVinci Resolve Advanced Panel · Barco DCI-P3 4K Laser Projection · 1000-nit Master HDR",
     desc: "Every frame is graded in our private Mumbai color room, matching shadow densities and warm tungsten undertones.",
   },
   {
@@ -111,7 +118,7 @@ const tenets = [
 
 export function AboutComponent() {
   return (
-    <div className="grain bg-warm-black text-cream">
+    <div className="bg-warm-black text-cream">
       {/* Hero Section */}
       <section className="flex min-h-[92svh] flex-col justify-between px-5 pb-12 pt-28 sm:pt-36 md:px-10 md:pb-20 md:pt-44 pb-safe border-b border-border/70">
         <Reveal>
@@ -137,7 +144,9 @@ export function AboutComponent() {
             Stories that remain after the projector beam turns off.
           </p>
           <p className="text-body-lg mt-4 text-cream/70 leading-relaxed font-light">
-            Founded as an independent cinema collective in Mumbai, 11:11 Pictures crafts feature films, shorts, commercial works, and music films. We believe in patience over speed, craft over convenience, and truth over spectacle.
+            Founded as an independent cinema collective in Mumbai, 11:11 Pictures crafts feature
+            films, shorts, commercial works, and music films. We believe in patience over speed,
+            craft over convenience, and truth over spectacle.
           </p>
         </Reveal>
       </section>
@@ -162,21 +171,24 @@ export function AboutComponent() {
         <div className="mt-12 sm:mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {teamMembers.map((member, i) => (
             <Reveal key={member.name} delay={i * 0.08}>
-              <div className="group rounded-sm border border-border/80 bg-obsidian/70 p-4 transition-all duration-500 hover:border-amber/70 backdrop-blur-sm">
+              <div className="group rounded-sm border border-border/80 bg-obsidian/70 p-4 transition-all duration-500 hover:border-amber/70">
                 <div className="aspect-[4/5] overflow-hidden rounded-xs bg-charcoal">
                   <img
-                    src={member.still}
+                    src={thumb(member.still)}
                     alt={member.name}
-                    width={1536}
-                    height={864}
+                    width={960}
+                    height={540}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover grayscale transition-all duration-700 ease-[var(--ease-cinema)] group-hover:scale-105 group-hover:grayscale-0"
                   />
                 </div>
                 <div className="mt-4">
                   <p className="text-meta text-amber font-mono">{member.role}</p>
                   <h3 className="text-lg font-medium text-cream mt-1">{member.name}</h3>
-                  <p className="text-xs text-taupe/90 mt-2 leading-relaxed font-light">{member.note}</p>
+                  <p className="text-xs text-taupe/90 mt-2 leading-relaxed font-light">
+                    {member.note}
+                  </p>
                 </div>
               </div>
             </Reveal>
@@ -197,7 +209,7 @@ export function AboutComponent() {
         <div className="mt-12 grid gap-8 md:grid-cols-3">
           {studioCraft.map((item, i) => (
             <Reveal key={item.category} delay={i * 0.1}>
-              <div className="rounded-sm border border-border/80 bg-charcoal/40 p-6 sm:p-8 flex flex-col justify-between h-full backdrop-blur-sm">
+              <div className="rounded-sm border border-border/80 bg-charcoal/40 p-6 sm:p-8 flex flex-col justify-between h-full">
                 <div>
                   <span className="text-meta text-sand font-mono">{item.category}</span>
                   <h3 className="text-sm font-semibold font-mono text-cream mt-3 tracking-wide border-b border-border/60 pb-3">
@@ -223,7 +235,8 @@ export function AboutComponent() {
             <p className="text-meta text-taupe font-mono">03 // PHILOSOPHY</p>
             <h2 className="text-h2 text-cream mt-3 font-medium">How we make pictures</h2>
             <p className="text-sm text-taupe/80 mt-3 font-mono leading-relaxed">
-              We decline more scripts than we accept. Each project takes our full focus for months or years.
+              We decline more scripts than we accept. Each project takes our full focus for months
+              or years.
             </p>
           </Reveal>
 

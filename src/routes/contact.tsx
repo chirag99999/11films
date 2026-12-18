@@ -6,7 +6,11 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       { title: "Contact & Transmission Console — 11:11 Pictures" },
-      { name: "description", content: "Initiate a production inquiry, book private Mumbai screening room sessions, or request festival screeners." },
+      {
+        name: "description",
+        content:
+          "Initiate a production inquiry, book private Mumbai screening room sessions, or request festival screeners.",
+      },
     ],
   }),
   component: ContactComponent,
@@ -25,8 +29,24 @@ export function ContactComponent() {
     message: "",
   });
 
+  // There is no backend yet, so the enquiry opens the visitor's email app
+  // with everything filled in, addressed to the studio.
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const typeLabel = projectTypes.find((t) => t.key === projectType)?.label ?? projectType;
+    const subject = `${typeLabel} enquiry from ${formData.name || "the website"}`;
+    const body = [
+      `Name: ${formData.name}`,
+      `Email: ${formData.email}`,
+      formData.studio ? `Studio / company: ${formData.studio}` : null,
+      formData.treatmentUrl ? `Treatment / link: ${formData.treatmentUrl}` : null,
+      `Project type: ${typeLabel}`,
+      "",
+      formData.message,
+    ]
+      .filter((line) => line !== null)
+      .join("\n");
+    window.location.href = `mailto:hello@1111pictures.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setSubmitted(true);
   };
 
@@ -46,7 +66,7 @@ export function ContactComponent() {
   ] as const;
 
   return (
-    <div className="grain min-h-[100svh] px-5 pb-24 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe bg-warm-black text-cream">
+    <div className="min-h-[100svh] px-5 pb-24 pt-28 sm:pt-36 md:px-10 md:pt-44 pb-safe bg-warm-black text-cream">
       {/* Header Slate */}
       <Reveal>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
@@ -68,7 +88,8 @@ export function ContactComponent() {
             something.
           </h1>
           <p className="mt-6 text-body-lg text-cream/70 max-w-xl leading-relaxed">
-            We answer every thoughtful letter. Whether you have a finished screenplay, a commercial lookbook, or want to experience our 4K laser screening room in Mumbai.
+            We answer every thoughtful letter. Whether you have a finished screenplay, a commercial
+            lookbook, or want to experience our 4K laser screening room in Mumbai.
           </p>
         </div>
       </Reveal>
@@ -77,7 +98,7 @@ export function ContactComponent() {
       <div className="mt-14 sm:mt-20 grid gap-12 lg:grid-cols-12 lg:gap-16 border-t border-border/70 pt-12">
         {/* Left Column: Interactive Inquiry Form */}
         <Reveal className="lg:col-span-7">
-          <div className="rounded-sm border border-border/80 bg-obsidian/70 p-6 sm:p-10 backdrop-blur-md shadow-2xl">
+          <div className="rounded-sm border border-border/80 bg-obsidian/70 p-6 sm:p-10 shadow-2xl">
             <div className="flex items-center justify-between border-b border-border/70 pb-3">
               <span className="text-meta text-amber font-mono">01 // INITIATE TRANSMISSION</span>
               <span className="text-meta text-taupe font-mono">ENCRYPTED DISPATCH</span>
@@ -86,9 +107,11 @@ export function ContactComponent() {
             {submitted ? (
               <div className="mt-10 border border-amber/70 bg-amber/10 p-8 rounded-xs text-center animate-fade-in">
                 <span className="text-3xl text-amber">✓</span>
-                <h3 className="text-h3 text-cream font-medium mt-3">Inquiry Recorded in Archive</h3>
+                <h3 className="text-h3 text-cream font-medium mt-3">One last step</h3>
                 <p className="text-sm text-sand/90 mt-2 font-mono leading-relaxed">
-                  Thank you, {formData.name || "collaborator"}. Your dispatch has been routed to our production desk. We review new materials every Monday morning.
+                  Thank you, {formData.name || "collaborator"}. Your email app has opened with your
+                  enquiry filled in. Press send and it reaches our production desk. We review new
+                  materials every Monday morning.
                 </p>
                 <button
                   type="button"
@@ -102,7 +125,9 @@ export function ContactComponent() {
               <form onSubmit={handleSubmit} className="mt-8 space-y-6">
                 {/* Project Category Selection */}
                 <div>
-                  <label className="text-meta text-taupe font-mono block mb-2">Project Category</label>
+                  <label className="text-meta text-taupe font-mono block mb-2">
+                    Project Category
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     {projectTypes.map((type) => (
                       <button
@@ -123,7 +148,9 @@ export function ContactComponent() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="text-meta text-taupe font-mono block mb-1.5">Your Name *</label>
+                    <label className="text-meta text-taupe font-mono block mb-1.5">
+                      Your Name *
+                    </label>
                     <input
                       type="text"
                       required
@@ -134,7 +161,9 @@ export function ContactComponent() {
                     />
                   </div>
                   <div>
-                    <label className="text-meta text-taupe font-mono block mb-1.5">Studio / Affiliation</label>
+                    <label className="text-meta text-taupe font-mono block mb-1.5">
+                      Studio / Affiliation
+                    </label>
                     <input
                       type="text"
                       value={formData.studio}
@@ -147,7 +176,9 @@ export function ContactComponent() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="text-meta text-taupe font-mono block mb-1.5">Direct Email *</label>
+                    <label className="text-meta text-taupe font-mono block mb-1.5">
+                      Direct Email *
+                    </label>
                     <input
                       type="email"
                       required
@@ -158,7 +189,9 @@ export function ContactComponent() {
                     />
                   </div>
                   <div>
-                    <label className="text-meta text-taupe font-mono block mb-1.5">Treatment / Lookbook URL</label>
+                    <label className="text-meta text-taupe font-mono block mb-1.5">
+                      Treatment / Lookbook URL
+                    </label>
                     <input
                       type="url"
                       value={formData.treatmentUrl}
@@ -170,7 +203,9 @@ export function ContactComponent() {
                 </div>
 
                 <div>
-                  <label className="text-meta text-taupe font-mono block mb-1.5">Creative Intent & Timing *</label>
+                  <label className="text-meta text-taupe font-mono block mb-1.5">
+                    Creative Intent & Timing *
+                  </label>
                   <textarea
                     rows={4}
                     required
@@ -220,7 +255,9 @@ export function ContactComponent() {
                   </a>
                 </li>
                 <li className="border-t border-border/40 pt-3">
-                  <p className="text-meta text-taupe font-mono">Distribution & International Sales</p>
+                  <p className="text-meta text-taupe font-mono">
+                    Distribution & International Sales
+                  </p>
                   <a
                     href="mailto:sales@1111pictures.com"
                     className="text-base sm:text-lg text-sand link-line hover:text-cream mt-0.5 inline-block"
@@ -236,8 +273,10 @@ export function ContactComponent() {
               <span className="text-meta text-amber font-mono">03 // SCREENING ROOM SUITE</span>
               <p className="text-cream text-base font-medium mt-3">11:11 Pictures Studio</p>
               <p className="text-sm text-taupe/90 mt-1 font-mono leading-relaxed">
-                Pali Hill, Bandra West<br />
-                Mumbai, Maharashtra 400050<br />
+                Pali Hill, Bandra West
+                <br />
+                Mumbai, Maharashtra 400050
+                <br />
                 Coordinates: 19.0596° N, 72.8295° E
               </p>
               <p className="text-[11px] text-sand/80 font-mono mt-3">

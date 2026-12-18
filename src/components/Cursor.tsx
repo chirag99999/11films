@@ -1,48 +1,114 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+/**
+ * A two-part cursor: an amber dot that sits exactly on the pointer, and a ring
+ * that trails it slightly. Over links and buttons the ring grows; over elements
+ * with data-cursor="LABEL" it fills and shows the label.
+ *
+ * It only runs on devices with a fine pointer (mouse, trackpad), and the native
+ * cursor is hidden only once this one is running, so it can never vanish.
+ */
 export function Cursor() {
-  const ref = useRef<HTMLDivElement | null>(null);
+  const dotRef = useRef<HTMLDivElement | null>(null);
+  const ringRef = useRef<HTMLDivElement | null>(null);
   const [label, setLabel] = useState<string | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    const isFine = window.matchMedia("(pointer: fine)").matches;
-    if (!isFine) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
 
-    const handlePointerMove = (e: PointerEvent) => {
-      setVisible(true);
-      if (ref.current) {
-        ref.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+    const root = document.documentElement;
+    const dot = dotRef.current;
+    const ring = ringRef.current;
+    if (!dot || !ring) return;
+
+    setEnabled(true);
+    root.classList.add("has-custom-cursor");
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let x = -100;
+    let y = -100;
+    let rx = -100;
+    let ry = -100;
+    let raf = 0;
+    let shown = false;
+    let lastLabel: string | null = null;
+    let lastHover = false;
+
+    const render = () => {
+      const ease = reduce ? 1 : 0.25;
+      rx += (x - rx) * ease;
+      ry += (y - ry) * ease;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      raf = Math.abs(x - rx) > 0.1 || Math.abs(y - ry) > 0.1 ? requestAnimationFrame(render) : 0;
+    };
+
+    const setShown = (value: boolean) => {
+      if (shown === value) return;
+      shown = value;
+      dot.style.opacity = value ? "1" : "0";
+      ring.style.opacity = value ? "1" : "0";
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      x = e.clientX;
+      y = e.clientY;
+      if (!shown) {
+        rx = x;
+        ry = y;
       }
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      setShown(true);
+      if (!raf) raf = requestAnimationFrame(render);
 
-      const target = (e.target as HTMLElement | null)?.closest("[data-cursor]");
-      if (target) {
-        setLabel(target.getAttribute("data-cursor"));
-      } else {
-        setLabel(null);
+      const target = e.target instanceof Element ? e.target : null;
+      const labelled = target?.closest("[data-cursor]");
+      const nextLabel = labelled ? labelled.getAttribute("data-cursor") : null;
+      const nextHover =
+        !nextLabel && !!target?.closest("a, button, [role='button'], label, select, summary");
+      if (nextLabel !== lastLabel) {
+        lastLabel = nextLabel;
+        setLabel(nextLabel);
+      }
+      if (nextHover !== lastHover) {
+        lastHover = nextHover;
+        setHover(nextHover);
       }
     };
 
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    return () => window.removeEventListener("pointermove", handlePointerMove);
+    const onLeave = () => setShown(false);
+    const onDown = () => ring.classList.add("is-pressed");
+    const onUp = () => ring.classList.remove("is-pressed");
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(raf);
+      root.classList.remove("has-custom-cursor");
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+    };
   }, []);
 
+  const state = label ? "is-label" : hover ? "is-hover" : "";
+
   return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-[100] -translate-x-1/2 -translate-y-1/2 mix-blend-difference"
-      style={{ opacity: visible ? 1 : 0 }}
-    >
-      <div
-        className={`flex items-center justify-center rounded-full border border-cream transition-all duration-300 ease-[var(--ease-cinema)] ${
-          label ? "h-14 w-14 bg-cream" : "h-2.5 w-2.5 bg-transparent"
-        }`}
-      >
-        {label && (
-          <span className="text-meta text-[0.55rem] text-obsidian">{label}</span>
-        )}
+    <div aria-hidden="true" className={enabled ? undefined : "hidden"}>
+      <div ref={ringRef} className={`cursor-ring ${state}`}>
+        <div className="cursor-ring__inner">
+          {label && <span className="cursor-ring__label">{label}</span>}
+        </div>
       </div>
+      <div ref={dotRef} className={`cursor-dot ${state}`} />
     </div>
   );
 }

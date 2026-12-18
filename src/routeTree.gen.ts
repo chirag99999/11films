@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as FilmsIndexRouteImport } from './routes/films/index'
 import { Route as FilmsSlugRouteImport } from './routes/films/$slug'
@@ -37,6 +38,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreditsRoute = CreditsRouteImport.update({
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/archive': typeof ArchiveRoute
   '/contact': typeof ContactRoute
+  '/credits': typeof CreditsRoute
   '/services': typeof ServicesRoute
   '/films/$slug': typeof FilmsSlugRoute
   '/films/': typeof FilmsIndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/archive': typeof ArchiveRoute
   '/contact': typeof ContactRoute
+  '/credits': typeof CreditsRoute
   '/services': typeof ServicesRoute
   '/films/$slug': typeof FilmsSlugRoute
   '/films': typeof FilmsIndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/archive': typeof ArchiveRoute
   '/contact': typeof ContactRoute
+  '/credits': typeof CreditsRoute
   '/services': typeof ServicesRoute
   '/films/$slug': typeof FilmsSlugRoute
   '/films/': typeof FilmsIndexRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/archive'
     | '/contact'
+    | '/credits'
     | '/services'
     | '/films/$slug'
     | '/films/'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/archive'
     | '/contact'
+    | '/credits'
     | '/services'
     | '/films/$slug'
     | '/films'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/archive'
     | '/contact'
+    | '/credits'
     | '/services'
     | '/films/$slug'
     | '/films/'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ArchiveRoute: typeof ArchiveRoute
   ContactRoute: typeof ContactRoute
+  CreditsRoute: typeof CreditsRoute
   ServicesRoute: typeof ServicesRoute
   FilmsSlugRoute: typeof FilmsSlugRoute
   FilmsIndexRoute: typeof FilmsIndexRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/credits': {
+      id: '/credits'
+      path: '/credits'
+      fullPath: '/credits'
+      preLoaderRoute: typeof CreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
       id: '/services'
       path: '/services'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   ArchiveRoute: ArchiveRoute,
   ContactRoute: ContactRoute,
+  CreditsRoute: CreditsRoute,
   ServicesRoute: ServicesRoute,
   FilmsSlugRoute: FilmsSlugRoute,
   FilmsIndexRoute: FilmsIndexRoute,

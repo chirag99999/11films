@@ -1,5 +1,5 @@
-import { useRef, useEffect, ReactNode, ElementType } from "react";
-import gsap from "gsap";
+import { useEffect, useRef, type ElementType, type ReactNode } from "react";
+import { gsap } from "@/lib/gsap";
 
 interface RevealProps {
   children: ReactNode;
@@ -9,6 +9,7 @@ interface RevealProps {
   as?: ElementType;
 }
 
+/** Fades and lifts its content in the first time it scrolls into view. */
 export function Reveal({
   children,
   className,
@@ -22,34 +23,24 @@ export function Reveal({
     const el = ref.current;
     if (!el) return;
 
-    let mm: ReturnType<typeof gsap.matchMedia> | undefined;
-
-    import("gsap/ScrollTrigger").then(({ ScrollTrigger }) => {
-      if (!ref.current) return;
-      gsap.registerPlugin(ScrollTrigger);
-
-      mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          el,
-          { y, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 1.1,
-            delay,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-      });
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.fromTo(
+        el,
+        { y, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 1.1,
+          delay,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 90%", once: true },
+        },
+      );
     });
 
-    return () => mm?.revert();
+    return () => mm.revert();
   }, [delay, y]);
 
   return (
